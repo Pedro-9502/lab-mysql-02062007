@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório MySQL - Evidências</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; margin: 20px; max-width: 800px; margin: auto; }
+        h1, h2 { color: #333; }
+        pre { background: #f4f4f4; padding: 10px; border-radius: 5px; overflow-x: auto; }
+        img { max-width: 100%; border: 1px solid #ccc; margin-top: 10px; margin-bottom: 20px; }
+        .section { margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+    <h1>Evidências do Laboratório MySQL</h1>
+
+    <div class="section">
+        <h2>1. Identificação</h2>
+        <p><strong>Matrícula:</strong> 02062007</p>
+        <p><strong>Nome:</strong> Pedro de Oliveira</p>
+    </div>
+
+    <div class="section">
+        <h2>2. Ambiente MySQL</h2>
+        <p><strong>Onde rodou:</strong> MySQL local via MySQL Workbench</p>
+    </div>
+
+    <div class="section">
+        <h2>3. Schema</h2>
+        <p><strong>Nome do schema:</strong> lab_02062007</p>
+        <p><strong>Tabelas criadas:</strong> pacientes, consultas, prontuarios, auditoria.</p>
+        <img src="assets/schema.png" alt="Print do Schema no Workbench">
+    </div>
+
+    <div class="section">
+        <h2>4. Objeto do Grupo A (Trigger)</h2>
+        <p>Trigger BEFORE INSERT para bloquear agendamentos de pacientes inexistentes com SIGNAL SQLSTATE '45000'.</p>
+        <pre><code>
+DELIMITER //
+CREATE TRIGGER trg_valida_paciente_consulta
+BEFORE INSERT ON consultas
+FOR EACH ROW
+BEGIN
+    DECLARE v_qtd_paciente INT;
+    SELECT COUNT(*) INTO v_qtd_paciente FROM pacientes WHERE id = NEW.paciente_id;
+    IF v_qtd_paciente = 0 THEN
+        SIGNAL SQLSTATE '45000' 
+        SET MESSAGE_TEXT = 'Erro: O paciente informado não existe no banco de dados!';
+    END IF;
+END //
+DELIMITER ;
+        </code></pre>
+        <p><strong>Evidência do Teste (Erro SIGNAL):</strong></p>
+        <img src="assets/trigger.png" alt="Print do Erro do Trigger">
+    </div>
+
+    <div class="section">
+        <h2>5. Índice + EXPLAIN (Grupo B)</h2>
+        <p><strong>Criação do Índice Composto:</strong></p>
+        <pre><code>
+CREATE INDEX idx_consultas_paciente_data 
+ON consultas (paciente_id, data_consulta);
+        </code></pre>
+        
+        <p><strong>EXPLAIN Antes:</strong></p>
+        <img src="assets/explain-antes.png" alt="Print do EXPLAIN Antes">
+
+        <p><strong>EXPLAIN Depois:</strong></p>
+        <img src="assets/explain-depois.png" alt="Print do EXPLAIN Depois">
+
+        <h3>Reflexão Curta</h3>
+        <p>O índice foi realmente usado? Sim, o índice composto foi utilizado com sucesso pelo MySQL. Confirmei isso analisando o resultado do comando EXPLAIN após a criação do índice, onde a coluna <strong>key</strong> passou a ser preenchida com o nome <strong>idx_consultas_paciente_data</strong>, indicando que o plano de execução otimizou a busca.</p>
+    </div>
+
+</body>
+</html>
